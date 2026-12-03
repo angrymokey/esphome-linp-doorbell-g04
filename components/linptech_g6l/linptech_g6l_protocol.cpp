@@ -1,5 +1,6 @@
 #include "linptech_g6l_protocol.h"
 #include "esphome/core/log.h"
+#include <cinttypes>
 
 namespace esphome {
 namespace remote_base {
@@ -13,15 +14,15 @@ static const uint32_t BIT_ONE_LOW_US = 36;
 static const uint32_t BIT_ZERO_HIGH_US = 36;
 static const uint32_t BIT_ZERO_LOW_US = 97;
 
-void LinptechG6lProtocol::encode(RemoteTransmitData *dst, const LinptechG6lData &data) {
+void LinptechG6lProtocol::encode(RemoteTransmitData *dst, const LinptechG6lData &data, uint8_t repeat) {
   dst->reserve(138);
   dst->set_carrier_frequency(43392);
 
   // HEADER
   dst->item(HEADER_HIGH_US, HEADER_LOW_US);
 
-  //  The buttons usually manage to transmit 3-4 times on a single press.
-  for (uint i = 0; i < 4; i++) {
+  // The buttons usually manage to transmit 3-4 times on a single press.
+  for (uint8_t i = 0; i < 4 * repeat; i++) {
     // Address (MSB)
     for (uint32_t mask = 0x800000; mask != 0; mask >>= 1) {
       if (data.address & mask)
@@ -31,7 +32,8 @@ void LinptechG6lProtocol::encode(RemoteTransmitData *dst, const LinptechG6lData 
     }
   }
 }
-optional<LinptechG6lData> LinptechG6lProtocol::decode(RemoteReceiveData src) {
+
+optional<LinptechG6lData> LinptechG6lProtocol::decode(RemoteReceiveData &src) {
   LinptechG6lData data{
       .address = 0,
   };
@@ -57,7 +59,7 @@ optional<LinptechG6lData> LinptechG6lProtocol::decode(RemoteReceiveData src) {
     }
   }
 
-  // Expect a repeat.  Reject if not present.
+  // Expect a repeat. Reject if not present.
   if (!src.expect_item(HEADER_HIGH_US, HEADER_LOW_US))
     return {};
 
@@ -65,7 +67,7 @@ optional<LinptechG6lData> LinptechG6lProtocol::decode(RemoteReceiveData src) {
 }
 
 void LinptechG6lProtocol::dump(const LinptechG6lData &data) {
-  ESP_LOGD(TAG, "Received Linptech G6L: address=0x%06X", data.address);
+  ESP_LOGD(TAG, "Received Linptech G6L: address=0x%06" PRIX32, data.address);
 }
 
 }  // namespace remote_base
