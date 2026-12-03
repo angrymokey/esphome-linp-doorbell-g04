@@ -13,8 +13,8 @@ struct LinptechG6lData {
 
 class LinptechG6lProtocol : public RemoteProtocol<LinptechG6lData> {
  public:
-  void encode(RemoteTransmitData *dst, const LinptechG6lData &data) override;
-  optional<LinptechG6lData> decode(RemoteReceiveData src) override;
+  void encode(RemoteTransmitData *dst, const LinptechG6lData &data, uint8_t repeat = 1) override;
+  optional<LinptechG6lData> decode(RemoteReceiveData &src) override;
   void dump(const LinptechG6lData &data) override;
 };
 
